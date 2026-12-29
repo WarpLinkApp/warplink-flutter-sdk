@@ -98,6 +98,7 @@ void main() {
 
     for (final (method, cls) in <(String, String)>[
       ('android_referrer', 'exact'),
+      ('referrer', 'legacy_link'),
       ('device_id', 'exact'),
       ('probabilistic', 'estimated'),
     ]) {
@@ -111,16 +112,17 @@ void main() {
       });
     }
 
-    test('WL-S46 the server name referrer reads as the install referrer', () {
+    test('WL-S46 referrer and android_referrer read as different methods', () {
       final link = WarpLinkDeepLink.fromMap(
         matchMap(overrides: {'matchMethod': 'referrer'}),
       );
 
-      expect(link.matchMethod, MatchMethod.androidReferrer);
+      expect(link.matchMethod, MatchMethod.referrer);
       expect(
-        MatchMethod.fromWire('referrer'),
         MatchMethod.fromWire('android_referrer'),
+        MatchMethod.androidReferrer,
       );
+      expect(MatchMethod.referrer, isNot(MatchMethod.androidReferrer));
     });
 
     test('WL-S46 a missing class is never upgraded to exact', () {

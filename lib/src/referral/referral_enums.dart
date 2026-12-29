@@ -10,8 +10,11 @@ enum MatchMethod {
   /// The install carried a token from the link tap.
   installToken('install_token'),
 
-  /// The Play Install Referrer carried the link.
+  /// The Play Install Referrer carried an invitation token.
   androidReferrer('android_referrer'),
+
+  /// The Play Install Referrer carried a plain link id, with no token behind it.
+  referrer('referrer'),
 
   /// The vendor id of the device matched an earlier install.
   deviceId('device_id'),
@@ -28,14 +31,7 @@ enum MatchMethod {
   final String wireValue;
 
   /// Parses a channel value. Returns `null` for anything unrecognized.
-  ///
-  /// The server names the install referrer match `referrer`, and rows from
-  /// before that name carry `android_referrer`. Both read as
-  /// [androidReferrer].
   static MatchMethod? fromWire(Object? value) {
-    if (value == _serverReferrer) {
-      return androidReferrer;
-    }
     for (final method in values) {
       if (method.wireValue == value) {
         return method;
@@ -43,8 +39,6 @@ enum MatchMethod {
     }
     return null;
   }
-
-  static const String _serverReferrer = 'referrer';
 }
 
 /// How strong the evidence behind an attribution is.

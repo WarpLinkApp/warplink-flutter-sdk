@@ -12,6 +12,7 @@ final class ErrorMappingTests: XCTestCase {
             (.notConfigured, "E_NOT_CONFIGURED"),
             (.invalidApiKeyFormat, "E_INVALID_API_KEY_FORMAT"),
             (.invalidApiKey, "E_INVALID_API_KEY"),
+            (.keyAppMismatch, "E_KEY_APP_MISMATCH"),
             (.networkError(Boom()), "E_NETWORK_ERROR"),
             (.serverError(statusCode: 500, message: "x"), "E_SERVER_ERROR"),
             (.invalidURL, "E_INVALID_URL"),
@@ -24,6 +25,14 @@ final class ErrorMappingTests: XCTestCase {
             XCTAssertEqual(mapped.code, code)
             XCTAssertEqual(mapped.message, native.errorDescription)
         }
+    }
+
+    // conformance: WL-S76
+    func testAKeyTiedToAnotherAppIsNotReportedAsAnInvalidKey() {
+        let mapped = ContractError.from(WarpLinkError.keyAppMismatch)
+
+        XCTAssertEqual(mapped.code, "E_KEY_APP_MISMATCH")
+        XCTAssertNotEqual(mapped.code, ContractError.invalidApiKey)
     }
 
     func testOnlyServerErrorCarriesDetails() {

@@ -7,6 +7,7 @@ struct ContractError: Error, Equatable {
     static let notConfigured = "E_NOT_CONFIGURED"
     static let invalidApiKeyFormat = "E_INVALID_API_KEY_FORMAT"
     static let invalidApiKey = "E_INVALID_API_KEY"
+    static let keyAppMismatch = "E_KEY_APP_MISMATCH"
     static let networkError = "E_NETWORK_ERROR"
     static let serverError = "E_SERVER_ERROR"
     static let invalidUrl = "E_INVALID_URL"
@@ -45,6 +46,7 @@ struct ContractError: Error, Equatable {
         case .notConfigured: return ContractError(code: notConfigured, message: message)
         case .invalidApiKeyFormat: return ContractError(code: invalidApiKeyFormat, message: message)
         case .invalidApiKey: return ContractError(code: invalidApiKey, message: message)
+        case .keyAppMismatch: return ContractError(code: keyAppMismatch, message: message)
         case .networkError: return ContractError(code: networkError, message: message)
         case .serverError(let status, _):
             return ContractError(code: serverError, message: message, statusCode: status)

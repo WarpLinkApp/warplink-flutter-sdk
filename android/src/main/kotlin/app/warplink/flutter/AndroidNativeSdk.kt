@@ -29,6 +29,8 @@ class AndroidNativeSdk : NativeSdk {
     override fun isAttributionComplete(): Boolean = WarpLink.isAttributionComplete()
 
     override fun configure(context: Context, request: ConfigureRequest) {
+        // Attribution requests report this as their sdk_platform, not "android".
+        WarpLink.declareHostWrapper("flutter")
         WarpLink.configure(
             context.applicationContext,
             request.apiKey,

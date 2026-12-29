@@ -1,6 +1,6 @@
 # Error Handling
 
-The WarpLink Flutter SDK reports every failure as a `WarpLinkException`. It is a sealed class with nine subclasses, so a `switch` is checked for exhaustiveness at compile time. Every exception has a `code` (a `WarpLinkErrorCode`), a `wireCode` string such as `E_NETWORK_ERROR`, and a human-readable `message`. The `E_*` strings match the iOS, Android, and React Native SDKs.
+The WarpLink Flutter SDK reports every failure as a `WarpLinkException`. It is a sealed class with ten subclasses, so a `switch` is checked for exhaustiveness at compile time. Every exception has a `code` (a `WarpLinkErrorCode`), a `wireCode` string such as `E_NETWORK_ERROR`, and a human-readable `message`. The `E_*` strings match the iOS, Android, and React Native SDKs.
 
 ## Where errors appear
 
@@ -71,6 +71,16 @@ await WarpLink.configure(
 
 ---
 
+### `E_KEY_APP_MISMATCH` (`WarpLinkKeyAppMismatchException`)
+
+**When:** The server answers `403` with the code `KEY_APP_MISMATCH`. The SDK key is valid, but it is tied to a different app than the one that sent the request. This can come from a deferred check, a pasted invitation or a referral claim.
+
+**Fix:** Use the SDK key created for this app, under **Keys** > **SDK keys** in the dashboard. A key cannot be moved to another app after it is created. The SDK does not retry this error.
+
+A `403` with any other code, and every `401`, still surfaces as `E_INVALID_API_KEY`.
+
+---
+
 ### `E_NETWORK_ERROR` (`WarpLinkNetworkException`)
 
 **When:** A request fails after the native SDK's retries: no connectivity, DNS failure, or timeout.
@@ -98,7 +108,7 @@ try {
 | Status Code | Meaning | Action |
 |-------------|---------|--------|
 | 401 | Unauthorized | Check the SDK key. Surfaces as `E_INVALID_API_KEY` |
-| 403 | Forbidden | A password protected link returns `E_PASSWORD_REQUIRED`, otherwise confirm it is an SDK key, not an API key |
+| 403 | Forbidden | A password protected link returns `E_PASSWORD_REQUIRED`. The code `KEY_APP_MISMATCH` returns `E_KEY_APP_MISMATCH`. Otherwise confirm it is an SDK key, not an API key |
 | 404 | Not found | Link does not exist. Surfaces as `E_LINK_NOT_FOUND` |
 | 429 | Rate limited | Retry after a delay |
 | 500 | Server error | Retry later, report if persistent |
@@ -164,6 +174,9 @@ void handleWarpLinkError(WarpLinkException error, {String? tappedUrl}) {
     case WarpLinkInvalidApiKeyException():
       // SDK key revoked, incorrect, or an API key was passed instead.
       showMessage('Authentication error. Please update the app.');
+    case WarpLinkKeyAppMismatchException():
+      // Programming error: the SDK key belongs to a different app.
+      debugPrint('Use the WarpLink SDK key created for this app');
     case WarpLinkNetworkException():
       showMessage('No internet connection. Please try again.');
     case WarpLinkServerException(:final statusCode):

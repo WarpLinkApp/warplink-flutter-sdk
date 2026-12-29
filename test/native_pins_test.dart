@@ -21,7 +21,8 @@ void main() {
     expect(warplinkFlutterVersion, pubspec);
     final changelog = capture(
       'CHANGELOG.md',
-      RegExp(r'^## \[(\S+)\]', multiLine: true),
+      // The first released version; an `[Unreleased]` section may sit above it.
+      RegExp(r'^## \[(\d\S*)\]', multiLine: true),
     );
     expect(changelog, pubspec);
   });

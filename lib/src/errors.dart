@@ -9,6 +9,10 @@ enum WarpLinkErrorCode {
   /// The server rejected the key as invalid or revoked.
   invalidApiKey('E_INVALID_API_KEY'),
 
+  /// The key is valid but tied to a different app than the one making the
+  /// request. Use the SDK key created for this app.
+  keyAppMismatch('E_KEY_APP_MISMATCH'),
+
   /// The request did not reach the server.
   networkError('E_NETWORK_ERROR'),
 
@@ -63,6 +67,7 @@ sealed class WarpLinkException implements Exception {
       WarpLinkErrorCode.invalidApiKeyFormat =>
         WarpLinkInvalidApiKeyFormatException(text),
       WarpLinkErrorCode.invalidApiKey => WarpLinkInvalidApiKeyException(text),
+      WarpLinkErrorCode.keyAppMismatch => WarpLinkKeyAppMismatchException(text),
       WarpLinkErrorCode.networkError => WarpLinkNetworkException(text),
       WarpLinkErrorCode.invalidUrl => WarpLinkInvalidUrlException(text),
       WarpLinkErrorCode.linkNotFound => WarpLinkLinkNotFoundException(text),
@@ -113,6 +118,18 @@ final class WarpLinkInvalidApiKeyException extends WarpLinkException {
 
   @override
   WarpLinkErrorCode get code => WarpLinkErrorCode.invalidApiKey;
+}
+
+/// The API key is valid but tied to a different app.
+///
+/// Use the SDK key created for this app, under **Keys** > **SDK keys** in the
+/// dashboard.
+final class WarpLinkKeyAppMismatchException extends WarpLinkException {
+  /// Creates the exception.
+  const WarpLinkKeyAppMismatchException(super.message);
+
+  @override
+  WarpLinkErrorCode get code => WarpLinkErrorCode.keyAppMismatch;
 }
 
 /// The request did not reach the server.

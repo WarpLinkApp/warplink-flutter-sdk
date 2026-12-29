@@ -33,7 +33,7 @@ All methods are asynchronous. Native replies on the platform (main) thread. Argu
 | `isConfigured` | none | `bool` |
 | `isAttributionComplete` | none | `bool` |
 | `getDeferredCheckStatus` | none | deferred check status map (section 3.6). Read-only: it sends no request |
-| `getSdkVersion` | none | `String`: the NATIVE SDK constant (`"1.4.1"`), never the pub package version |
+| `getSdkVersion` | none | `String`: the NATIVE SDK constant (`"1.5.0"`), never the pub package version |
 | `getPendingArrivals` | none | `List<Map>` of ledger entries, oldest first (section 4.3) |
 | `resolveArrival` | `{ "arrivalId": String }` | deep link map, or `null`. Claims the arrival; join semantics (section 4.4) |
 | `claimDelivery` | `{ "arrivalId": String }` | `bool`. `true` to the first claim only (section 4.5) |
@@ -90,7 +90,7 @@ The deep link map and the attribution map also carry six additive evidence keys,
 | Key | Type | Notes |
 |-----|------|-------|
 | `attributionId` | `String?` | Stable id of the attribution. The same on every replay of a match |
-| `matchMethod` | `String?` | `install_token`, `referrer`, `android_referrer`, `device_id`, `link_open`, `probabilistic`. `referrer` and `android_referrer` both read as `MatchMethod.androidReferrer`. An unknown value reads as `null` in Dart |
+| `matchMethod` | `String?` | `install_token`, `referrer`, `android_referrer`, `device_id`, `link_open`, `probabilistic`. `referrer` reads as `MatchMethod.referrer` and `android_referrer` as `MatchMethod.androidReferrer`. An unknown value reads as `null` in Dart |
 | `evidenceClass` | `String?` | `exact`, `estimated`, `legacy_link`. `null` is the safe reading: never treated as exact |
 | `replayState` | `String?` | `original` or `replayed` |
 | `capturedParams` | `Map<String, Object?>` | Link parameters captured at the tap. `{}` when none |
@@ -211,13 +211,14 @@ SUPERSEDED. Revision 1 section 4.1 (`app.warplink/flutter/links`, events with `g
 
 ## 5. Errors
 
-Errors reply as `FlutterError(code:, message:, details:)` on iOS and `result.error(code, message, details)` on Android. The error map is unchanged from revision 1.
+Errors reply as `FlutterError(code:, message:, details:)` on iOS and `result.error(code, message, details)` on Android. `E_KEY_APP_MISMATCH` is the one code added since revision 1.
 
 | `code` | Native source |
 |--------|---------------|
 | `E_NOT_CONFIGURED` | call before configure |
 | `E_INVALID_API_KEY_FORMAT` | key fails the format regex |
-| `E_INVALID_API_KEY` | HTTP 401, or 403 without a password body |
+| `E_INVALID_API_KEY` | HTTP 401, or 403 without a password body or the `KEY_APP_MISMATCH` code |
+| `E_KEY_APP_MISMATCH` | HTTP 403 with the `KEY_APP_MISMATCH` code: the key is tied to another app |
 | `E_NETWORK_ERROR` | transport failure after retries |
 | `E_SERVER_ERROR` | any other status, and any unknown failure |
 | `E_INVALID_URL` | host not in the known set, or path not exactly one segment |

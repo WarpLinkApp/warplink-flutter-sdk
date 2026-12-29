@@ -21,6 +21,9 @@ class LoopbackApi(private val resolveBody: String) {
     /** Every request line the stub read, in arrival order. */
     val requestLines = CopyOnWriteArrayList<String>()
 
+    /** Every request body the stub read, in arrival order. Empty for a GET. */
+    val requestBodies = CopyOnWriteArrayList<String>()
+
     val baseUrl: String
         get() = "http://127.0.0.1:${socket.localPort}"
 
@@ -42,7 +45,7 @@ class LoopbackApi(private val resolveBody: String) {
                 val reader = it.getInputStream().bufferedReader()
                 val requestLine = reader.readLine().orEmpty()
                 requestLines.add(requestLine)
-                while (reader.readLine().orEmpty().isNotEmpty()) continue
+                requestBodies.add(readBody(reader))
                 val resolved = requestLine.contains("/links/resolve/")
                 val body = if (resolved) resolveBody else """{"error":{"code":"UNAVAILABLE"}}"""
                 val status = if (resolved) "200 OK" else "503 Service Unavailable"
@@ -52,6 +55,26 @@ class LoopbackApi(private val resolveBody: String) {
                 }
             }
         }
+    }
+
+    /** Reads the header lines, then as many body characters as `Content-Length` names. */
+    private fun readBody(reader: java.io.BufferedReader): String {
+        var length = 0
+        while (true) {
+            val header = reader.readLine().orEmpty()
+            if (header.isEmpty()) break
+            if (header.startsWith("Content-Length:", ignoreCase = true)) {
+                length = header.substringAfter(':').trim().toInt()
+            }
+        }
+        val body = CharArray(length)
+        var read = 0
+        while (read < length) {
+            val count = reader.read(body, read, length - read)
+            if (count < 0) break
+            read += count
+        }
+        return String(body, 0, read)
     }
 
     private fun response(status: String, body: String) =

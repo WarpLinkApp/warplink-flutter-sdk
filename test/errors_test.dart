@@ -8,6 +8,7 @@ void main() {
     'E_NOT_CONFIGURED': WarpLinkNotConfiguredException,
     'E_INVALID_API_KEY_FORMAT': WarpLinkInvalidApiKeyFormatException,
     'E_INVALID_API_KEY': WarpLinkInvalidApiKeyException,
+    'E_KEY_APP_MISMATCH': WarpLinkKeyAppMismatchException,
     'E_NETWORK_ERROR': WarpLinkNetworkException,
     'E_SERVER_ERROR': WarpLinkServerException,
     'E_INVALID_URL': WarpLinkInvalidUrlException,
@@ -16,8 +17,8 @@ void main() {
     'E_DECODING_ERROR': WarpLinkDecodingException,
   };
 
-  test('there are nine error codes', () {
-    expect(WarpLinkErrorCode.values, hasLength(9));
+  test('there are ten error codes', () {
+    expect(WarpLinkErrorCode.values, hasLength(10));
     expect(
       WarpLinkErrorCode.values.map((code) => code.wireCode),
       unorderedEquals(expected.keys),
@@ -37,6 +38,15 @@ void main() {
         expect(error.toString(), contains(entry.key));
       });
     }
+
+    test('WL-S76 a key tied to another app is not an invalid key', () {
+      final error = mapPlatformException(
+        PlatformException(code: 'E_KEY_APP_MISMATCH', message: 'other app'),
+      );
+      expect(error, isA<WarpLinkKeyAppMismatchException>());
+      expect(error, isNot(isA<WarpLinkInvalidApiKeyException>()));
+      expect(error.code, WarpLinkErrorCode.keyAppMismatch);
+    });
 
     test('an unknown code becomes a server error', () {
       final error = mapPlatformException(
@@ -86,6 +96,7 @@ void main() {
       WarpLinkNotConfiguredException() => 'a',
       WarpLinkInvalidApiKeyFormatException() => 'b',
       WarpLinkInvalidApiKeyException() => 'c',
+      WarpLinkKeyAppMismatchException() => 'j',
       WarpLinkNetworkException() => 'd',
       WarpLinkServerException() => 'e',
       WarpLinkInvalidUrlException() => 'f',

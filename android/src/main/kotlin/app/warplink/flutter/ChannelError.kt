@@ -16,6 +16,7 @@ data class ChannelError(
         const val NOT_CONFIGURED = "E_NOT_CONFIGURED"
         const val INVALID_API_KEY_FORMAT = "E_INVALID_API_KEY_FORMAT"
         const val INVALID_API_KEY = "E_INVALID_API_KEY"
+        const val KEY_APP_MISMATCH = "E_KEY_APP_MISMATCH"
         const val NETWORK_ERROR = "E_NETWORK_ERROR"
         const val SERVER_ERROR = "E_SERVER_ERROR"
         const val INVALID_URL = "E_INVALID_URL"
@@ -38,6 +39,7 @@ fun Throwable.toChannelError(): ChannelError =
         is WarpLinkError.InvalidApiKeyFormat ->
             ChannelError(ChannelError.INVALID_API_KEY_FORMAT, message)
         is WarpLinkError.InvalidApiKey -> ChannelError(ChannelError.INVALID_API_KEY, message)
+        is WarpLinkError.KeyAppMismatch -> ChannelError(ChannelError.KEY_APP_MISMATCH, message)
         is WarpLinkError.NetworkError -> ChannelError(ChannelError.NETWORK_ERROR, message)
         is WarpLinkError.ServerError ->
             ChannelError(
