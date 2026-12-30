@@ -2,6 +2,7 @@ package app.warplink.flutter
 
 import app.warplink.ReferralClaimResult
 import app.warplink.TetherReadResult
+import app.warplink.TrialStartedResult
 import app.warplink.WarpLinkDeepLink
 import io.flutter.plugin.common.MethodChannel
 
@@ -35,6 +36,14 @@ class MethodReplies(private val main: MainThread) {
     fun claim(result: MethodChannel.Result, outcome: Result<ReferralClaimResult>) {
         outcome.fold(
             onSuccess = { success(result, it.toChannelMap()) },
+            onFailure = { error(result, it) }
+        )
+    }
+
+    /** Replies with the trial answer's wire value or the mapped error of [outcome]. */
+    fun trial(result: MethodChannel.Result, outcome: Result<TrialStartedResult>) {
+        outcome.fold(
+            onSuccess = { success(result, it.wireValue) },
             onFailure = { error(result, it) }
         )
     }

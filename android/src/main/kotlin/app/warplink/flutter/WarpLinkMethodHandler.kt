@@ -47,6 +47,8 @@ class WarpLinkMethodHandler(
                 sdk.claimReferral(call.stringArgument("installerId") ?: "") {
                     replies.claim(result, it)
                 }
+            "trialStarted" ->
+                sdk.trialStarted(call.stringArgument("userId") ?: "") { replies.trial(result, it) }
             "readTether" -> sdk.readTether { replies.tether(result, it) }
             "getTetherTestReceipt" -> replies.success(result, sdk.lastTetherTestReceipt)
             "isPasteButtonSupported" -> replies.success(result, false)

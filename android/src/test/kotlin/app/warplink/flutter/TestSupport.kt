@@ -5,6 +5,7 @@ import app.warplink.DeferredCheckStatus
 import app.warplink.MatchType
 import app.warplink.ReferralClaimResult
 import app.warplink.TetherReadResult
+import app.warplink.TrialStartedResult
 import app.warplink.WarpLinkDeepLink
 import app.warplink.referral.ReferralClaimStatus
 
@@ -51,6 +52,7 @@ class FakeSdk : NativeSdk {
     var claimOutcome: Result<ReferralClaimResult> =
         Result.success(ReferralClaimResult(status = ReferralClaimStatus.NONE))
 
+    var trialOutcome: Result<TrialStartedResult> = Result.success(TrialStartedResult.NOT_COUNTED)
     var clearOutcome: Result<Unit> = Result.success(Unit)
     var tetherOutcome: Result<TetherReadResult> = Result.success(TetherReadResult.NoClipboard)
     override var lastTetherTestReceipt: String? = null
@@ -58,6 +60,7 @@ class FakeSdk : NativeSdk {
 
     val redeemed = mutableListOf<String>()
     val claimed = mutableListOf<String>()
+    val trials = mutableListOf<String>()
     var clears = 0
 
     val configures = mutableListOf<ConfigureRequest>()
@@ -97,6 +100,11 @@ class FakeSdk : NativeSdk {
     override fun claimReferral(installerId: String, callback: (Result<ReferralClaimResult>) -> Unit) {
         claimed.add(installerId)
         callback(claimOutcome)
+    }
+
+    override fun trialStarted(userId: String, callback: (Result<TrialStartedResult>) -> Unit) {
+        trials.add(userId)
+        callback(trialOutcome)
     }
 
     override fun readTether(callback: (Result<TetherReadResult>) -> Unit) {

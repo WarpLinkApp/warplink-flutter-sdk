@@ -33,12 +33,13 @@ All methods are asynchronous. Native replies on the platform (main) thread. Argu
 | `isConfigured` | none | `bool` |
 | `isAttributionComplete` | none | `bool` |
 | `getDeferredCheckStatus` | none | deferred check status map (section 3.6). Read-only: it sends no request |
-| `getSdkVersion` | none | `String`: the NATIVE SDK constant (`"1.5.0"`), never the pub package version |
+| `getSdkVersion` | none | `String`: the NATIVE SDK constant (`"1.6.0"`), never the pub package version |
 | `getPendingArrivals` | none | `List<Map>` of ledger entries, oldest first (section 4.3) |
 | `resolveArrival` | `{ "arrivalId": String }` | deep link map, or `null`. Claims the arrival; join semantics (section 4.4) |
 | `claimDelivery` | `{ "arrivalId": String }` | `bool`. `true` to the first claim only (section 4.5) |
 | `redeemInvitation` | `{ "text": String }` | deep link map (section 3.1), or `null` when the text is not a WarpLink invitation or matched nothing (section 3.4) |
 | `claimReferral` | `{ "installerId": String }` | claim map (section 3.3). `status: "none"` is an answer, not an error (section 3.4) |
+| `trialStarted` | `{ "userId": String }` | `String`: `counted`, `already_counted` or `not_counted` (section 3.4). All three are answers, not errors |
 | `clearAttribution` | none | `null`. A live key is a no-op success. Failure is `E_NOT_CONFIGURED` before `configure`, or `E_DECODING_ERROR` with the message "Could not clear stored attribution data." when a stored item could not be deleted. Dart owns the deferred check restart for a Test key |
 
 | `readTether` | none | Tether read map (section 3.5). A failure is a normal error reply, `E_NOT_CONFIGURED` before `configure` |
@@ -124,7 +125,10 @@ Native owns the parsing, the token shape, the expiry, the retry store and the cl
 
 - `redeemInvitation` forwards `text` exactly as the app passed it. A missing `text` is the empty string. The result is the deep link map of the match, or `null`. A refusal (an invalid or expired invitation, a network failure) is a normal error reply (section 5). A 503 pending answer keeps the token on the device, and a later launch retries.
 - `claimReferral` forwards `installerId` as written. Native refuses an id outside 1 to 128 characters with `E_SERVER_ERROR` and status 400. No match is the map with `status: "none"`, never an error. Only a key or network failure is an error.
-- Neither method touches the arrival ledger or the `onLink` fan-out. A redeemed match returns to the caller only.
+- `signedUp` in Dart calls `claimReferral` with the user id as `installerId`. It has no channel method of its own.
+- `trialStarted` forwards `userId` as written, with the id rule and the errors of `claimReferral`. A missing `userId` is the empty string. Dart reads a value it does not know as `not_counted`.
+- `claimReferral` and `trialStarted` wait in native for a deferred check that is in flight, 15 seconds at most. Dart holds both until it has asked for its automatic check (section 10.6).
+- None of these methods touches the arrival ledger or the `onLink` fan-out. A redeemed match returns to the caller only.
 
 ### 3.5 Tether read
 
@@ -291,7 +295,7 @@ An independent manual request, outside the ledger. It is never part of an arriva
 
 ### 10.6 Deferred check
 
-Dart runs the check itself; native is configured with `automaticDeferredDeepLinks: false`. A match reaches `onLink` once. A no-match delivers nothing. A failure reaches `onLink` as an error and leaves native's once-per-install gate open, so a later launch tries again. Overlapping configurations share one check, and the answer goes to the newest configuration.
+Dart runs the check itself; native is configured with `automaticDeferredDeepLinks: false`. With the automatic check on, Dart holds `claimReferral` and `trialStarted` from `configure` until it has sent `checkDeferredDeepLink`, or knows it will not, so native sees the check before either call. Once native `configure` answered, Dart also calls `isAttributionComplete` without waiting for the launch link, and ends the hold at once when the answer is `true` or the call fails. A held call goes to native after 15 seconds at the latest. A match reaches `onLink` once. A no-match delivers nothing. A failure reaches `onLink` as an error and leaves native's once-per-install gate open, so a later launch tries again. Overlapping configurations share one check, and the answer goes to the newest configuration.
 
 A `configure` with the same key and options as the live session keeps that session: native is not configured again, and only `onLink` is replaced. When a check already started and finished or failed, Dart reads `getDeferredCheckStatus`. For `matched`, `noMatch` and `checking` it does nothing more. For every other state, including `waiting`, `skippedOldInstall` and `stopped`, it calls `checkDeferredDeepLink` once, and the native backoff and the age and give-up limits decide whether a request goes out. Dart makes this call at most once a minute per process, for any key, and counts the minute from the last call that asked. A clock that moves backwards starts a new minute. A `wl_test_` key never reports a held-back state, so it asks whenever the minute allows.
 
@@ -347,6 +351,7 @@ Recipients are decided only inside handlers, from the current state, never from 
 
 ## 13. Contract change log
 
+- Revision 7, free trials (SDK 1.6.0): added `trialStarted` (section 2) and the hold on `claimReferral` and `trialStarted` until the automatic check is requested or known not to be due, 15 seconds at most (sections 3.4 and 10.6). No error code is added.
 - Revision 6, deferred check status (SDK 1.4.0): added `getDeferredCheckStatus` (section 2) and the status map (section 3.6). A same-key repeat `configure` asks for one more check when native says the check is not finished or running (section 10.6). No error code is added.
 - Revision 5, Tether handoff (SDK 1.4.0): added `readTether`, `getTetherTestReceipt` and `isPasteButtonSupported` (section 2), the `tetherReadMode` configure argument (section 2.1), and the Tether read map and paste button view (section 3.5). No error code is added.
 - Revision 4, attribution reset (SDK 1.3.0): added `clearAttribution` (section 2). No error code is added.

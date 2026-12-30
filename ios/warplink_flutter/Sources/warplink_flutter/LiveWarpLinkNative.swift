@@ -51,6 +51,13 @@ struct LiveWarpLinkNative: WarpLinkNative {
         WarpLink.claimReferral(installerId: installerId, completion: completion)
     }
 
+    func trialStarted(
+        userId: String,
+        completion: @escaping (Result<TrialStartedResult, WarpLinkError>) -> Void
+    ) {
+        WarpLink.trialStarted(userId: userId, completion: completion)
+    }
+
     func readTether(
         completion: @escaping (Result<TetherReadResult, WarpLinkError>) -> Void
     ) {

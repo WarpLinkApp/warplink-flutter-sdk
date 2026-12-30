@@ -7,7 +7,7 @@ How to navigate from WarpLink links with `go_router`. The same ideas apply to `N
 A Flutter app can receive a link in two ways at once:
 
 1. **WarpLink.** The plugin sees the URL, resolves it, and calls your `onLink` with the destination and custom parameters.
-2. **Flutter's deep link handler.** Enabled by default. Flutter forwards the incoming URL to your router as a route, so `https://aplnk.to/abc123` becomes a route lookup for `/abc123`. On Android cold start the route can arrive without its host, so the router cannot recognize it as a WarpLink URL.
+2. **Flutter's deep link handler.** Enabled by default. Flutter forwards the incoming URL to your router as a route, so `https://yourapp.aplnk.to/abc123` becomes a route lookup for `/abc123`. On Android cold start the route can arrive without its host, so the router cannot recognize it as a WarpLink URL.
 
 Use one setup: switch Flutter's handler off and route from `onLink` alone.
 
@@ -61,6 +61,20 @@ void goTo(String location) {
   WidgetsBinding.instance.addPostFrameCallback((_) => router.go(location));
 }
 
+/// Reads the product id. A first-launch match can carry no customParams,
+/// so read the query of the in-app URL and then of the destination too.
+String? productIdOf(WarpLinkDeepLink link) {
+  final candidates = <Object?>[
+    link.customParams['product_id'],
+    Uri.tryParse(link.deepLinkUrl ?? '')?.queryParameters['product_id'],
+    Uri.tryParse(link.destination)?.queryParameters['product_id'],
+  ];
+  for (final value in candidates) {
+    if (value is String && value.isNotEmpty) return value;
+  }
+  return null;
+}
+
 void main() => runApp(const App());
 
 class App extends StatefulWidget {
@@ -80,8 +94,8 @@ class _AppState extends State<App> {
         onLink: (event) {
           switch (event) {
             case LinkEvent(:final deepLink):
-              final productId = deepLink.customParams['product_id'];
-              goTo(productId is String ? '/product/$productId' : '/');
+              final productId = productIdOf(deepLink);
+              goTo(productId != null ? '/product/$productId' : '/');
             case ErrorEvent(:final error):
               debugPrint('WarpLink ${error.wireCode}: ${error.message}');
           }
@@ -96,9 +110,9 @@ class _AppState extends State<App> {
 }
 ```
 
-Put the route in a link's custom parameters in the dashboard (for example `product_id`) and your app decides where it goes. This keeps your URL structure out of the short link.
+Put the route in a query parameter of the link's destination URL (for example `?product_id=123`) and your app decides where it goes. This keeps your URL structure out of the short link.
 
-A deferred match on the first launch arrives the same way.
+A deferred match on the first launch arrives at the same callback. On a first-launch match `customParams` can be empty, so read the value from the query of `deepLinkUrl` or `destination` too, as `productIdOf` does.
 
 ## If you need Flutter's own deep linking
 

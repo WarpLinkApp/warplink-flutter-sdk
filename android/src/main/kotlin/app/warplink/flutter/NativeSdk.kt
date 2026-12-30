@@ -4,6 +4,7 @@ import android.content.Context
 import app.warplink.DeferredCheckStatus
 import app.warplink.ReferralClaimResult
 import app.warplink.TetherReadResult
+import app.warplink.TrialStartedResult
 import app.warplink.WarpLinkDeepLink
 
 /**
@@ -45,6 +46,9 @@ interface NativeSdk {
 
     /** Claims the referral behind this install for [installerId]. */
     fun claimReferral(installerId: String, callback: (Result<ReferralClaimResult>) -> Unit)
+
+    /** Reports that [userId] started a free trial. */
+    fun trialStarted(userId: String, callback: (Result<TrialStartedResult>) -> Unit)
 
     /** Reads a Tether code. Android never reads the clipboard, so the answer is `NoClipboard`. */
     fun readTether(callback: (Result<TetherReadResult>) -> Unit)

@@ -93,15 +93,16 @@ The match confidence depends on the matching method and the time elapsed since t
 
 | Scenario | Confidence | Match Type |
 |----------|------------|------------|
-| IDFV repeat check (iOS, app was previously installed) | The stored install's own score | The stored install's own type |
+| IDFV repeat check (iOS, the same install asking again) | The stored install's own score | The stored install's own type |
 | Play Install Referrer (Android) | 1.0 | `deterministic` |
+| Referral invitation or Tether code | 1.0 | `deterministic` |
 | Probabilistic match, < 1 hour since click | 0.85 | `probabilistic` |
 | Probabilistic match, < 3 hours since click | 0.65 | `probabilistic` |
 | Probabilistic match, < 6 hours since click | 0.50 | `probabilistic` |
 | Probabilistic match, < 24 hours since click | 0.30 | `probabilistic` |
 | 24 hours or more since click | no match | none |
 
-The probabilistic rows are the ceilings for the zone-name variant that an SDK collecting a zone name sends. Two multipliers then reduce whichever ceiling applied: 0.6 when more than one claimable click shared the match key, and 0.6 / 0.9 / 1.0 for a carrier-grade-NAT, household-IPv4, or IPv6 click address. See [Attribution](attribution.md) for the full table.
+The probabilistic rows are the ceilings for the zone-name variant that an SDK collecting a zone name sends. Two multipliers then reduce whichever ceiling applied: 0.6 when claimable clicks on more than one distinct link shared the match key, and 0.6 / 0.9 / 1.0 for a carrier-grade-NAT, household-IPv4, or IPv6 click address. See [Attribution](attribution.md) for the full table.
 
 **Recommendation:** Route to specific content when `matchConfidence` is above 0.5. Show generic onboarding when below 0.5. `matchGuaranteed` is `true` only for a deterministic match. Use it to pick the destination, not as a credential, since a probabilistic match is an estimated match from device signals. Use it to route the user, not to identify them. Attribution is not identity. Authenticate the user and check authorization separately before anything sensitive.
 
@@ -115,7 +116,8 @@ The window is short on purpose. The match key is a network, not a device: an IP 
 
 ### iOS
 
-- **IDFV repeat check:** IDFV (Identifier for Vendor) recognizes an install asking again when the app was previously installed, and returns that install with its own match type and confidence. It never produces a guaranteed match. No ATT prompt needed.
+- **IDFV repeat check:** IDFV (Identifier for Vendor) recognizes the same install asking again, and returns that install with its own match type and confidence. It never upgrades a match. No ATT prompt needed.
+- **Exact matching:** An iPhone first install is exact only when the SDK reads a [referral invitation](https://warplink.app/docs/guides/referrals) or a [Tether](https://warplink.app/docs/tether) code (a short code copied to the clipboard on the way to the App Store).
 - **Probabilistic matching:** Match key (IP + preferred language + timezone, hashed server-side). Used for first-time installs.
 - **No IDFA.** The SDK does not use IDFA and does not trigger App Tracking Transparency prompts.
 
@@ -127,6 +129,19 @@ The window is short on purpose. The match key is a network, not a device: an IP 
 ## Code Example with Confidence Branching
 
 ```dart
+/// Reads the product id from customParams, then from the two URLs.
+String? productIdOf(WarpLinkDeepLink link) {
+  final candidates = <Object?>[
+    link.customParams['product_id'],
+    Uri.tryParse(link.deepLinkUrl ?? '')?.queryParameters['product_id'],
+    Uri.tryParse(link.destination)?.queryParameters['product_id'],
+  ];
+  for (final value in candidates) {
+    if (value is String && value.isNotEmpty) return value;
+  }
+  return null;
+}
+
 void routeDeferred(WarpLinkDeepLink link) {
   if (!link.isDeferred) return;
   final confidence = link.matchConfidence ?? 0;
@@ -137,7 +152,8 @@ void routeDeferred(WarpLinkDeepLink link) {
   }
 
   if (confidence > 0.5) {
-    final productId = link.customParams['product_id'] as String?;
+    // A first-launch match can carry no customParams, so read the URLs too.
+    final productId = productIdOf(link);
     if (productId != null) {
       openProduct(productId);
     } else {
@@ -181,7 +197,7 @@ Two separate native markers produce this, and neither is readable from Dart:
 
 A match key is a network rather than a device, so several clicks can land under one key: your own user tapping twice, or two strangers behind the same NAT. WarpLink keeps them as a list, newest first, up to 10 per match key. A second tap does not overwrite the first, so the install that belongs to the earlier tap can still find it.
 
-The server matches against the newest entry your app is allowed to claim, and removes only that entry once it becomes an install. When more than one entry was claimable, the match is scored lower to reflect that the answer was picked from a set.
+The server matches against the newest entry your app is allowed to claim, and removes only that entry once it becomes an install. When the claimable entries belong to more than one distinct link, the match is scored lower to reflect that the answer was picked from a set.
 
 ### Match Window Expiry
 

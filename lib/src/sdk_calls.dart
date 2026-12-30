@@ -1,5 +1,6 @@
 import 'package:warplink_flutter/src/attribution_result.dart';
 import 'package:warplink_flutter/src/channel.dart';
+import 'package:warplink_flutter/src/check_handoff.dart';
 import 'package:warplink_flutter/src/deep_link.dart';
 import 'package:warplink_flutter/src/deferred_check_status.dart';
 import 'package:warplink_flutter/src/errors.dart';
@@ -7,13 +8,18 @@ import 'package:warplink_flutter/src/platform_support.dart';
 import 'package:warplink_flutter/src/referral/referral_claim_result.dart';
 import 'package:warplink_flutter/src/tether/tether_read_result.dart';
 import 'package:warplink_flutter/src/tether/tether_route.dart';
+import 'package:warplink_flutter/src/trial_started_result.dart';
 
 /// The channel calls behind the `WarpLink` methods that carry no dispatch.
 ///
 /// Every call checks the platform first, then decodes the raw reply.
 final class SdkCalls {
-  /// Binds the calls to [channel].
-  const SdkCalls(this.channel);
+  /// Binds the calls to [channel]. A claim and a trial report wait on
+  /// [handoff].
+  const SdkCalls(this.channel, {this.handoff});
+
+  /// Held while the automatic deferred check has yet to be asked for.
+  final CheckHandoff? handoff;
 
   /// The channel the calls go through.
   final WarpLinkChannel channel;
@@ -50,10 +56,27 @@ final class SdkCalls {
 
   /// Claims the referral behind this install for [installerId].
   Future<ReferralClaimResult> claimReferral(String installerId) async {
+    await handoff?.checkRequested();
     final raw = await call(WarpLinkMethod.claimReferral, {
       'installerId': installerId,
     });
     return ReferralClaimResult.fromMap(raw);
+  }
+
+  /// Reports that [userId] created an account, through the claim call.
+  Future<ReferralClaimResult> signedUp(String userId) async {
+    // Checked here, because the native claim call names the id `installerId`.
+    if (userId.isEmpty || userId.length > 128) {
+      throw const WarpLinkServerException('userId must be 1 to 128 characters');
+    }
+    return claimReferral(userId);
+  }
+
+  /// Reports that [userId] started a free trial.
+  Future<TrialStartedResult> trialStarted(String userId) async {
+    await handoff?.checkRequested();
+    final raw = await call(WarpLinkMethod.trialStarted, {'userId': userId});
+    return TrialStartedResult.fromWire(raw);
   }
 
   /// Reads the clipboard once and sends a Tether code, if one is there. A

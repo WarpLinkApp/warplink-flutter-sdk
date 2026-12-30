@@ -19,7 +19,7 @@ Sign up at [warplink.app](https://warplink.app). The free tier includes 10,000 c
 A Flutter app is one WarpLink app that covers both platforms. Register the app once with both platforms selected. Do not create a second app for the other platform.
 
 1. In the WarpLink dashboard, go to **Apps**
-2. Click **Register App** and select both **iOS** and **Android** in the same form
+2. Click **Register app**, enter an **App name** and a **Link address**, and select both **iOS** and **Android** in the same form. The link address is your app's own host for links, such as `yourapp.aplnk.to`
 3. Fill in the iOS details:
    - **Bundle ID** (for example, `com.yourcompany.yourapp`)
    - **Team ID** (found in the Apple Developer portal under Membership)
@@ -65,7 +65,7 @@ There is no Podfile change and no `pod install` step. Android links automaticall
 4. Click **+ Capability** and add **Associated Domains**
 5. Add the domain: `applinks:yourapp.aplnk.to`
 
-Find your app's subdomain in the dashboard: open the app, then **Settings**. Every app has its own link host, `{handle}.aplnk.to`. Add that exact host, never a wildcard such as `applinks:*.aplnk.to`. If your app existed before subdomains, or its links live on `aplnk.to`, also keep `applinks:aplnk.to` listed.
+Find your app's subdomain in the dashboard: open the app, then **App configuration**. Every app has its own link host, `{handle}.aplnk.to`. Add that exact host, never a wildcard such as `applinks:*.aplnk.to`. If your app existed before subdomains, or its links live on `aplnk.to`, also keep `applinks:aplnk.to` listed.
 
 If you manage entitlements by hand, add this to `ios/Runner/Runner.entitlements`:
 
@@ -244,17 +244,17 @@ await WarpLink.configure(
   debugLogging: true,                  // default: false
   automaticDeepLinks: true,            // cold and warm start, default: true
   automaticDeferredDeepLinks: true,    // install check, default: true
-  linkDomains: ['links.yourapp.com'],  // your custom domains, default: none
+  linkDomains: ['yourapp.aplnk.to'], // your link hosts, default: none
 );
 ```
 
 See the [API Reference](api-reference.md#configure) for every parameter.
 
-### Using a custom link domain
+### Declare your link hosts
 
-Skip this if all your links are on `aplnk.to`. On Android, declare your app's `{handle}.aplnk.to` host for a first launch without network access.
+Declare your app's subdomain in `linkDomains`, plus any custom domain, so links are recognized on the first launch and offline. `yourapp.aplnk.to` stands for your app's subdomain, shown in the dashboard. Apps made before app subdomains also keep `aplnk.to`, which the SDK always knows.
 
-The SDK recognizes `aplnk.to` from the start and fetches your verified custom domains in the background. That fetch is a network round trip, and a link that opens your app has to be identified as yours right then. On a first launch, or any launch that starts offline, the fetched list is not there yet and a link on your custom domain is passed back unresolved.
+The SDK fetches the list of your hosts from the server in the background. That fetch takes a network request, and a link that opens your app has to be identified as yours right then. On a first launch, or any launch that starts offline, the fetched list is not there yet and a link on an undeclared host is passed back unresolved. On iOS, the Flutter plugin also accepts any `{handle}.aplnk.to` host before `configure`.
 
 Declare the domain locally to close that gap. Any of these three work, and all of them are merged with each other and with the fetched list:
 
@@ -262,7 +262,7 @@ Declare the domain locally to close that gap. Any of these three work, and all o
 // Dart, at configure time.
 await WarpLink.configure(
   apiKey: 'wl_live_yoursdkkeyhere000000000000000000',
-  linkDomains: ['links.yourapp.com'],
+  linkDomains: ['yourapp.aplnk.to', 'links.yourapp.com'],
   onLink: handleLink,
 );
 ```
@@ -271,6 +271,7 @@ await WarpLink.configure(
 <!-- iOS: ios/Runner/Info.plist -->
 <key>WarpLinkDomains</key>
 <array>
+  <string>yourapp.aplnk.to</string>
   <string>links.yourapp.com</string>
 </array>
 ```
@@ -279,7 +280,7 @@ await WarpLink.configure(
 <!-- Android: android/app/src/main/AndroidManifest.xml, inside <application> -->
 <meta-data
     android:name="app.warplink.DOMAINS"
-    android:value="links.yourapp.com,go.yourapp.com" />
+    android:value="yourapp.aplnk.to,links.yourapp.com" />
 ```
 
 Values are trimmed, lowercased, and reduced to their host natively, so `https://Links.YourApp.com/` and `links.yourapp.com` are the same domain. `www.yourapp.com` is a different host and is never rewritten.
@@ -369,7 +370,7 @@ See [Deferred Deep Links](deferred-deep-links.md) for confidence scores and edge
 ### Via Dashboard
 
 1. Go to **Links** in the WarpLink dashboard
-2. Click **Create Link**
+2. Click **Create link**
 3. Set the destination URL (for example, `https://yourapp.com/product/123`)
 4. Optionally set an iOS deep link URL and/or Android deep link URL
 5. Copy the generated short link (for example, `https://yourapp.aplnk.to/abc123`)
@@ -381,6 +382,7 @@ curl -X POST https://api.warplink.app/v1/links \
   -H "Authorization: Bearer wl_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
+    "app_id": "YOUR_APP_ID",
     "destination_url": "https://yourapp.com/product/123",
     "ios_url": "myapp://product/123",
     "android_url": "myapp://product/123"
@@ -394,7 +396,7 @@ curl -X POST https://api.warplink.app/v1/links \
 > **Universal Links do not work on the iOS Simulator.** Test on a physical device.
 
 1. Build and run your app on a physical iOS device (`flutter run --release` or a debug build)
-2. Open the test link in Safari (or send it through Messages or Notes)
+2. Send the test link to the device through Messages or Notes. Typing a link into the Safari address bar never opens the app
 3. Tap the link. Your app opens and the deep link callback fires
 4. Check the Xcode console for `[WarpLink]` messages if you enabled `debugLogging`
 

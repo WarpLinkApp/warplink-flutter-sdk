@@ -31,6 +31,7 @@ final class WarpLinkMethodHandler: @unchecked Sendable {
         case "claimDelivery": result(claimDelivery(call.arguments))
         case "redeemInvitation": redeemInvitation(call.arguments, result: result)
         case "claimReferral": claimReferral(call.arguments, result: result)
+        case "trialStarted": trialStarted(call.arguments, result: result)
         case "clearAttribution": clearAttribution(result: result)
         case "readTether": readTether(result: result)
         case "getTetherTestReceipt": result(native.lastTetherTestReceipt)
@@ -143,6 +144,18 @@ final class WarpLinkMethodHandler: @unchecked Sendable {
         process.native.claimReferral(installerId: installerId) { outcome in
             switch outcome {
             case .success(let claim): result(ReferralPayload.claim(claim))
+            case .failure(let error): result(ContractError.from(error).flutterError)
+            }
+        }
+    }
+
+    // MARK: - free trial
+
+    private func trialStarted(_ arguments: Any?, result: @escaping FlutterResult) {
+        let userId = Self.string("userId", in: arguments) ?? ""
+        process.native.trialStarted(userId: userId) { outcome in
+            switch outcome {
+            case .success(let answer): result(answer.rawValue)
             case .failure(let error): result(ContractError.from(error).flutterError)
             }
         }

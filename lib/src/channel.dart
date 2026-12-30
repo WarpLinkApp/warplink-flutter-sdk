@@ -55,6 +55,9 @@ abstract final class WarpLinkMethod {
   /// Claims the referral behind this install.
   static const String claimReferral = 'claimReferral';
 
+  /// Reports that a person started a free trial.
+  static const String trialStarted = 'trialStarted';
+
   /// Reads the clipboard once and sends a Tether code, if one is there.
   static const String readTether = 'readTether';
 

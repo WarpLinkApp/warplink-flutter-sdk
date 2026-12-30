@@ -7,16 +7,16 @@ Firebase Dynamic Links was deprecated on August 25, 2025. This guide walks you t
 | Firebase Dynamic Links | WarpLink |
 |----------------------|----------|
 | Dynamic Links | Links |
-| Firebase console | [WarpLink dashboard](https://warplink.app) |
+| Firebase console | [WarpLink dashboard](https://dash.warplink.app) |
 | `firebase_dynamic_links` | `warplink_flutter` |
-| `yourapp.page.link` domain | `{handle}.aplnk.to` app domain |
+| `yourapp.page.link` domain | `yourapp.aplnk.to` subdomain, or your own domain |
 | `FirebaseDynamicLinks.instance` | `WarpLink` (static class) |
-| Link parameters (social metadata, analytics) | Link fields (destination, deep link URL, custom params) |
+| Link parameters (social metadata, analytics) | Link fields (destination, deep link URL, query parameters) |
 | Firebase Analytics integration | WarpLink attribution |
 
 ## Step 1: Recreate Your Links
 
-Recreate your Firebase Dynamic Links as WarpLink links through the [dashboard](https://warplink.app) or the [REST API](https://api.warplink.app/v1).
+Recreate your Firebase Dynamic Links as WarpLink links through the [dashboard](https://dash.warplink.app) or the [REST API](https://api.warplink.app/v1).
 
 ### Parameter Mapping
 
@@ -29,15 +29,14 @@ Recreate your Firebase Dynamic Links as WarpLink links through the [dashboard](h
 | `apn` (Android package name) | Configured per app in the dashboard |
 | `afl` (Android fallback link) | `android_fallback_url` |
 | `efr` (skip preview page) | N/A (WarpLink uses 302 redirects by default) |
-| `st` / `sd` / `si` (social metadata) | OG tags on the destination page |
-| Custom parameters | `custom_params` JSON object |
+| `st` / `sd` / `si` (social metadata) | `og_title`, `og_description` and `og_image_url` on the link |
+| Custom parameters | Query parameters on `destination_url` |
 
 ### Via Dashboard
 
-1. Go to **Links** > **Create Link**
-2. Set the destination URL
+1. Go to **Links** and select **Create link**
+2. Set the destination URL. Add your custom values as query parameters on it, such as `?referrer=campaign_spring`
 3. Add iOS and/or Android deep link URLs if needed
-4. Add any custom parameters
 
 ### Via API
 
@@ -46,10 +45,10 @@ curl -X POST https://api.warplink.app/v1/links \
   -H "Authorization: Bearer wl_live_YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "destination_url": "https://yourapp.com/product/123",
+    "app_id": "YOUR_APP_ID",
+    "destination_url": "https://yourapp.com/product/123?referrer=campaign_spring",
     "ios_url": "myapp://product/123",
-    "android_url": "myapp://product/123",
-    "custom_params": { "referrer": "campaign_spring" }
+    "android_url": "myapp://product/123"
   }'
 ```
 
@@ -200,7 +199,7 @@ if (initial != null) {
 **WarpLink:**
 
 ```dart
-// WarpLink: parameters in a typed map
+// WarpLink: on a tap, the destination URL's query parameters are in customParams
 final link = await WarpLink.getInitialDeepLink();
 if (link != null) {
   final productId = link.customParams['product_id'] as String?;
@@ -210,6 +209,8 @@ if (link != null) {
   debugPrint('Link ID: ${link.linkId}');
 }
 ```
+
+A first-launch match can carry no `customParams`. Read the values from the query of `link.deepLinkUrl` or `link.destination` too.
 
 ## Step 5: Migrate Deferred Deep Links
 
@@ -264,7 +265,7 @@ for url in "${urls[@]}"; do
   curl -X POST https://api.warplink.app/v1/links \
     -H "Authorization: Bearer wl_live_YOUR_API_KEY" \
     -H "Content-Type: application/json" \
-    -d "{\"destination_url\": \"$url\"}"
+    -d "{\"app_id\": \"YOUR_APP_ID\", \"destination_url\": \"$url\"}"
 done
 ```
 
@@ -296,7 +297,7 @@ After migration, verify each flow:
 - [ ] **SDK initializes**: enable `debugLogging: true` and check the console
 - [ ] **Cold start deep link**: the launch link reaches `onLink` (or `getInitialDeepLink()` returns it)
 - [ ] **Warm start deep link**: `onLink` (or `onDeepLink`) fires when a link is tapped while the app is running
-- [ ] **Custom parameters preserved**: `deepLink.customParams` matches what you configured
+- [ ] **Custom parameters preserved**: a tapped link's `deepLink.customParams` holds the destination URL's query parameters
 - [ ] **Deferred deep links work**: uninstall the app on either platform, tap the link, install, launch, and verify the match arrives. A reinstall retests on iOS and on Android
 - [ ] **iOS Universal Links work**: tap a WarpLink URL on a physical iOS device
 - [ ] **Android App Links work**: tap a WarpLink URL on an Android device

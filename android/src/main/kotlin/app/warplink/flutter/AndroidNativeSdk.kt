@@ -5,6 +5,7 @@ import android.net.Uri
 import app.warplink.DeferredCheckStatus
 import app.warplink.ReferralClaimResult
 import app.warplink.TetherReadResult
+import app.warplink.TrialStartedResult
 import app.warplink.WarpLink
 import app.warplink.WarpLinkDeepLink
 import app.warplink.WarpLinkOptions
@@ -63,6 +64,10 @@ class AndroidNativeSdk : NativeSdk {
 
     override fun claimReferral(installerId: String, callback: (Result<ReferralClaimResult>) -> Unit) {
         WarpLink.claimReferral(installerId, callback)
+    }
+
+    override fun trialStarted(userId: String, callback: (Result<TrialStartedResult>) -> Unit) {
+        WarpLink.trialStarted(userId, callback)
     }
 
     override fun readTether(callback: (Result<TetherReadResult>) -> Unit) {

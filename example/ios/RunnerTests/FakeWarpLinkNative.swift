@@ -16,6 +16,7 @@ final class FakeWarpLinkNative: WarpLinkNative, @unchecked Sendable {
     var deferredResult: Result<WarpLinkDeepLink?, WarpLinkError> = .success(nil)
     var redeemResult: Result<WarpLinkDeepLink?, WarpLinkError> = .success(nil)
     var claimResult: Result<ReferralClaimResult, WarpLinkError> = .success(.none)
+    var trialResult: Result<TrialStartedResult, WarpLinkError> = .success(.notCounted)
     var tetherResult: Result<TetherReadResult, WarpLinkError> = .success(.noCode(.clipboardEmpty))
     var clearResult: Result<Void, WarpLinkError> = .success(())
     /// While `true`, a resolve waits in `heldResolves` until the test finishes it.
@@ -25,6 +26,7 @@ final class FakeWarpLinkNative: WarpLinkNative, @unchecked Sendable {
     private(set) var resolveCalls: [URL] = []
     private(set) var redeemCalls: [String] = []
     private(set) var claimCalls: [String] = []
+    private(set) var trialCalls: [String] = []
     private(set) var tetherReads = 0
     private var heldResolves: [(Result<WarpLinkDeepLink, WarpLinkError>) -> Void] = []
 
@@ -72,6 +74,14 @@ final class FakeWarpLinkNative: WarpLinkNative, @unchecked Sendable {
     ) {
         claimCalls.append(installerId)
         completion(claimResult)
+    }
+
+    func trialStarted(
+        userId: String,
+        completion: @escaping (Result<TrialStartedResult, WarpLinkError>) -> Void
+    ) {
+        trialCalls.append(userId)
+        completion(trialResult)
     }
 
     func readTether(

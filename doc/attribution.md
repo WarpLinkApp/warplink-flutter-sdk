@@ -10,11 +10,11 @@ The result is returned as an `AttributionResult` with `matchType`, `matchConfide
 
 ## Deterministic Matching
 
-Only the Play Install Referrer on Android is deterministic: the referrer names the link, so the match is guaranteed. The iOS IDFV is a repeat check, not an install match, and never produces a guaranteed match.
+A deterministic match is exact, and `matchGuaranteed` is `true`. It comes from a tapped link, the Play Install Referrer on Android, a [referral invitation](https://warplink.app/docs/guides/referrals), or a [Tether](https://warplink.app/docs/tether) code on iPhone. Tether is optional: the app reads a short code from the clipboard after the install. On iOS a first install is guaranteed only when the SDK reads an invitation or a Tether code. Otherwise it is probabilistic. The iOS IDFV is a repeat check, not an install match, and never upgrades a match.
 
 ### iOS: IDFV repeat check
 
-**Used for:** Re-engagement, when the app is already installed or was previously installed on the same device.
+**Used for:** The same install asking again. It does not answer a reinstall.
 
 | Property | Value |
 |----------|-------|
@@ -24,7 +24,7 @@ Only the Play Install Referrer on Android is deterministic: the referrer names t
 | Requires ATT? | No |
 | Requires user permission? | No |
 
-IDFV is a UUID unique to the combination of your app's vendor and the device. It does not require any user permission and is **exempt from App Tracking Transparency (ATT)**. The SDK includes IDFV in attribution requests automatically. If the server already holds an install for that IDFV, it returns that install with its own match type and confidence, so a probabilistic match stays a probabilistic match. It does not answer a reinstall the SDK reports as one; that install falls through to the probabilistic tier.
+IDFV is a UUID unique to the combination of your app's vendor and the device. It does not require any user permission and is **exempt from App Tracking Transparency (ATT)**. The SDK includes IDFV in attribution requests automatically. If the server already holds an install for that IDFV, it returns that install with its own match type and confidence, so a probabilistic match stays a probabilistic match. It does not answer a reinstall. A reinstall is recorded as a new install.
 
 ### Android: Play Install Referrer
 
@@ -80,7 +80,7 @@ Confidence decreases over time because IP addresses and network conditions chang
 
 | Condition | Multiplier |
 |-----------|------------|
-| More than one claimable click sat in the match key's bucket | 0.6 |
+| Claimable clicks on more than one distinct link sat in the match key's bucket | 0.6 |
 | The click's IP was carrier-grade NAT or private | 0.6 |
 | The click's IP was a household IPv4 address | 0.9 |
 | The click's IP was IPv6 | 1.0 |
@@ -106,11 +106,11 @@ if (attribution != null) {
 }
 ```
 
-`getAttributionResult()` returns `null` for a genuine no-match (organic install). A non-null but malformed native payload throws `WarpLinkDecodingException` (`E_DECODING_ERROR`), so you can tell "no attribution" apart from "the data could not be read".
+`getAttributionResult()` returns `null` when there is no match yet: no link matched, or the first-launch check has not finished. `getDeferredCheckStatus()` tells the two apart. A non-null but malformed native payload throws `WarpLinkDecodingException` (`E_DECODING_ERROR`), so you can tell "no attribution" apart from "the data could not be read".
 
 ### `matchGuaranteed` is not a credential
 
-`matchGuaranteed` is `true` only when the match came from a deterministic signal, which is the Play Install Referrer on Android. No first install on iOS is guaranteed, and the IDFV never upgrades a match. Use it, like `matchConfidence`, to pick the destination or personalize onboarding (for example, prefilling a referral code), not to authenticate the user. Attribution is not identity: never sign a user in, restore an account, or show personal data because of a match, guaranteed or not. Authenticate the user and check authorization separately. A probabilistic match is an estimated match from device signals. Use it to route the user, not to identify them. `matchGuaranteed` is false for probabilistic matches, however high the score.
+`matchGuaranteed` is `true` only for an exact match, as listed under [Deterministic Matching](#deterministic-matching). Use it, like `matchConfidence`, to pick the destination or personalize onboarding (for example, prefilling a referral code), not to authenticate the user. Attribution is not identity: never sign a user in, restore an account, or show personal data because of a match, guaranteed or not. Authenticate the user and check authorization separately. A probabilistic match is an estimated match from device signals. Use it to route the user, not to identify them. `matchGuaranteed` is false for probabilistic matches, however high the score.
 
 ```dart
 if (attribution.matchGuaranteed) {
@@ -140,7 +140,7 @@ The SDK reports which of the two it was to the attribution API, so a reinstall c
 ```dart
 final attribution = await WarpLink.getAttributionResult();
 if (attribution == null) {
-  showOnboarding(); // organic install
+  showOnboarding(); // no match, or the check has not finished
 } else if (attribution.matchConfidence >= 0.5) {
   navigateToLink(attribution.linkId);
 } else if (attribution.matchConfidence >= 0.3) {
@@ -170,6 +170,8 @@ switch (claim.status) {
     // No referral to credit. This is an answer, not an error.
 }
 ```
+
+A call made while the first-launch check is still open waits for it, up to 30 seconds, so do not block your next screen on the answer.
 
 `redeemInvitation` never reads the clipboard: your app decides what text to pass. The separate Tether handoff reads the clipboard only in the mode you choose (see the README). An invitation that a network failure delayed is kept by the native SDK and finished on a later launch. That result is delivered through `getAttributionResult()` and `claimReferral`, not through `onLink`. Check `evidenceClass` before you give a reward. `exact` rests on exact evidence, `estimated` on an estimate, and `legacy_link` on the link id alone. A `null` value means the source is not known and is never exact.
 

@@ -12,6 +12,7 @@ import 'package:warplink_flutter/src/referral/referral_claim_result.dart';
 import 'package:warplink_flutter/src/sdk_calls.dart';
 import 'package:warplink_flutter/src/tether/tether_enums.dart';
 import 'package:warplink_flutter/src/tether/tether_read_result.dart';
+import 'package:warplink_flutter/src/trial_started_result.dart';
 
 /// Default endpoint of the WarpLink API.
 const String defaultApiEndpoint = 'https://api.warplink.app/v1';
@@ -23,7 +24,10 @@ const String defaultApiEndpoint = 'https://api.warplink.app/v1';
 /// Android only; other platforms throw [UnsupportedError].
 abstract final class WarpLink {
   static LinkRuntime _runtime = LinkRuntime(WarpLinkChannel());
-  static SdkCalls _calls = SdkCalls(_runtime.channel);
+  static SdkCalls _calls = _callsOf(_runtime);
+
+  static SdkCalls _callsOf(LinkRuntime runtime) =>
+      SdkCalls(runtime.channel, handoff: runtime.handoff);
 
   /// Initializes the SDK.
   ///
@@ -107,13 +111,53 @@ abstract final class WarpLink {
 
   /// Claims the referral behind this install for the new signup.
   ///
+  /// [signedUp] makes the same call under a clearer name. Use one of the two.
+  ///
   /// [installerId] is your own stable id for that person, 1 to 128
   /// characters. Calling again with the same id returns the same claim.
   /// [ReferralClaimStatus.none] is an answer, not an error. The call throws
   /// when it cannot reach the server, the key is refused, or [installerId] is
   /// empty or too long.
+  ///
+  /// A call made while the first-launch check is still open waits for it, up to
+  /// 30 seconds, so do not block your next screen on the answer.
   static Future<ReferralClaimResult> claimReferral(String installerId) =>
       _calls.claimReferral(installerId);
+
+  /// Reports that this person created an account, so the signup counts for the
+  /// link this install came from.
+  ///
+  /// Call it when the account is created, not at app launch or when an existing
+  /// user signs in. [userId] is your own stable id for that person, 1 to 128
+  /// characters, the same one you give [trialStarted]: never an email or other
+  /// personal data. Calling again with the same id is safe.
+  ///
+  /// It makes the same call as [claimReferral], so use one of the two. When a
+  /// referral link led to the install, it also records the referral, and the
+  /// answer describes it. [ReferralClaimStatus.none] means that there was no
+  /// referral. It does not say whether the signup was counted.
+  ///
+  /// A call made while the first-launch check is still open waits for it, up to
+  /// 30 seconds, so do not block your next screen on the answer. The call
+  /// throws when the SDK is not configured, [userId] is empty or too long, the
+  /// key is refused, or the server cannot be reached.
+  static Future<ReferralClaimResult> signedUp(String userId) =>
+      _calls.signedUp(userId);
+
+  /// Reports that this person started a free trial, so it counts for the link
+  /// this install came from.
+  ///
+  /// Call it when the trial starts, not at app launch. [userId] is your own
+  /// stable id for that person, 1 to 128 characters, the same one you give
+  /// [claimReferral]: never an email or other personal data. Calling again with
+  /// the same id is safe.
+  ///
+  /// A call made while the first-launch check is still open waits for it, up to
+  /// 30 seconds, so do not block your next screen on the answer. The call
+  /// throws when the SDK is not configured, [userId] is empty or too long, the
+  /// key is refused, or the server cannot be reached.
+  static Future<TrialStartedResult> trialStarted(String userId) =>
+      _calls.trialStarted(userId);
 
   /// Reads the clipboard once and sends a Tether code, if one is there.
   ///
@@ -130,7 +174,7 @@ abstract final class WarpLink {
   static Future<String?> lastTetherTestReceipt() =>
       _calls.lastTetherTestReceipt();
 
-  /// The version the native SDK sends on the wire, for example `1.5.0`.
+  /// The version the native SDK sends on the wire, for example `1.6.0`.
   static Future<String> sdkVersion() => _calls.sdkVersion();
 
   /// Whether install attribution has completed for this install.
@@ -195,6 +239,6 @@ abstract final class WarpLink {
   ]) async {
     await _runtime.arrivals.dispose();
     _runtime = LinkRuntime(channel ?? WarpLinkChannel(), now: now);
-    _calls = SdkCalls(_runtime.channel);
+    _calls = _callsOf(_runtime);
   }
 }

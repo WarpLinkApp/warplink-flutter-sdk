@@ -36,7 +36,7 @@ static Future<void> configure({
 | `apiKey` | `String` | required | An SDK key (`wl_live_` or `wl_test_` plus 32 alphanumeric characters), created under **Keys** > **SDK keys** |
 | `apiEndpoint` | `String` | `https://api.warplink.app/v1` | API base URL |
 | `debugLogging` | `bool` | `false` | Trace SDK behavior in the Xcode console and logcat |
-| `linkDomains` | `List<String>` | `[]` | Extra hosts that serve your links, on top of `aplnk.to` |
+| `linkDomains` | `List<String>` | `[]` | Your app's `yourapp.aplnk.to` subdomain and any custom domain. The SDK always knows `aplnk.to` |
 | `automaticDeepLinks` | `bool` | `true` | Deliver cold-start and warm-start links to `onLink`. Only takes effect when `onLink` is set |
 | `automaticDeferredDeepLinks` | `bool` | `true` | Run the install attribution check from `configure`. Runs with or without `onLink` |
 | `tetherReadMode` | `TetherReadMode` | `pasteButton` | How the SDK gets a Tether code from the clipboard. See [`TetherReadMode`](#tetherreadmode). Android ignores it |
@@ -64,7 +64,7 @@ Throws a `WarpLinkException`, for example `WarpLinkInvalidUrlException` for a UR
 
 ```dart
 try {
-  final link = await WarpLink.handleDeepLink('https://aplnk.to/abc123');
+  final link = await WarpLink.handleDeepLink('https://yourapp.aplnk.to/abc123');
   if (link != null) navigateTo(link.destination);
 } on WarpLinkException catch (error) {
   debugPrint('${error.wireCode}: ${error.message}');
@@ -96,7 +96,7 @@ Reads the stored install attribution result.
 static Future<AttributionResult?> getAttributionResult()
 ```
 
-Returns `null` when the install had no match. Throws `WarpLinkNotConfiguredException` before `configure`. A non-null but malformed native payload throws `WarpLinkDecodingException`, so "no attribution" and "the data could not be read" stay distinct.
+Returns `null` when there is none yet: no link matched, or the first-launch check has not finished (`getDeferredCheckStatus` tells the two apart). Throws `WarpLinkNotConfiguredException` before `configure`. A non-null but malformed native payload throws `WarpLinkDecodingException`, so "no attribution" and "the data could not be read" stay distinct.
 
 #### `isAttributionComplete`
 
@@ -148,7 +148,7 @@ static Future<bool> isWarpLinkUrl(String url)
 static Future<String> sdkVersion()
 ```
 
-The version the native SDK reports, for example `1.5.0`. This is the version sent on the wire, not the package version. The package constant is `warplinkFlutterVersion`.
+The version the native SDK reports, for example `1.6.0`. This is the version sent on the wire, not the package version. The package constant is `warplinkFlutterVersion`.
 
 #### `redeemInvitation`
 
@@ -158,7 +158,7 @@ static Future<WarpLinkDeepLink?> redeemInvitation(String text)
 
 Redeems the invitation in `text`, which the person pasted. Pass the text as pasted: the native SDK decides whether it is an invitation and whether it has expired. This method never reads the clipboard.
 
-Returns the matched link, or `null` when the text is not an invitation or matched nothing. Nothing is confirmed then, so do not tell the person a referral was applied. A refused invitation throws `WarpLinkServerException` with a message that says how to open the link again. After a `WarpLinkNetworkException` the native SDK keeps the invitation and tries again on a later launch, a bounded number of times. That later result is delivered through `getAttributionResult()` and `claimReferral`, not through `onLink`. Onboarding does not need to wait on this call.
+Returns the matched link, or `null` when the text is not an invitation or matched nothing. Nothing is confirmed then, so do not tell the person a referral was applied. A refused invitation throws `WarpLinkServerException` with a message that says how to open the link again. A rejected SDK key throws `WarpLinkInvalidApiKeyException`, and a key made for another app throws `WarpLinkKeyAppMismatchException`. After a `WarpLinkNetworkException` the native SDK keeps the invitation and tries again on a later launch, a bounded number of times. That later result is delivered through `getAttributionResult()` and `claimReferral`, not through `onLink`. Onboarding does not need to wait on this call.
 
 #### `claimReferral`
 
@@ -169,6 +169,38 @@ static Future<ReferralClaimResult> claimReferral(String installerId)
 Claims the referral behind this install for the person who just signed up. `installerId` is your own stable id for that person, 1 to 128 characters. Calling again with the same id returns the same claim.
 
 A `status` of `ReferralClaimStatus.none` is an ordinary answer: there was no referral to credit. The call throws only when it cannot reach the server, the key is refused, or `installerId` is empty or too long (`WarpLinkServerException` with `statusCode` 400).
+
+A call made while the first-launch check is still open waits for it, up to 30 seconds, so do not block your next screen on the answer.
+
+#### `signedUp`
+
+```dart
+static Future<ReferralClaimResult> signedUp(String userId)
+```
+
+Reports that a person created an account, so the signup counts for the link this install came from. Call it when the account is created, not at app launch or when an existing user signs in.
+
+`userId` is your own stable id for that person, 1 to 128 characters. Use the same id you give `trialStarted`, never an email or other personal data. Calling again with the same id is safe.
+
+It makes the same report as `claimReferral`, so use one of the two. The answer is a `ReferralClaimResult` and describes the referral, if a referral link led to the install. `none` means that there was no referral. It does not say whether the signup was counted.
+
+The call fails for the same reasons as `trialStarted`. A call made while the first-launch check is still open waits for it, up to 30 seconds, so do not block your next screen on the answer.
+
+#### `trialStarted`
+
+```dart
+static Future<TrialStartedResult> trialStarted(String userId)
+```
+
+Reports that a person started a free trial, so the trial counts for the link this install came from. Call it when the trial starts, not at app launch. `userId` is your own stable id for that person, 1 to 128 characters. Use the same id you give `signedUp`, never an email or other personal data. Calling again with the same id is safe.
+
+| `TrialStartedResult` | Meaning |
+|----------------------|---------|
+| `counted` | The trial was counted. |
+| `alreadyCounted` | The trial of this user was counted before. |
+| `notCounted` | Nothing was counted: counting free trials is off for this app in the dashboard, or no WarpLink link led to this install. |
+
+The call throws a `WarpLinkException` when the SDK is not configured, the key is refused, the server cannot be reached after its retries, or `userId` is empty or too long (`WarpLinkServerException` with `statusCode` 400). A call made while the first-launch check is still open waits for it, up to 30 seconds, so do not block your next screen on the answer.
 
 #### `clearAttribution`
 
@@ -229,7 +261,7 @@ Takes the URL that launched the app, once, and resolves it. The second call retu
 | Name | Value | Description |
 |------|-------|-------------|
 | `defaultApiEndpoint` | `https://api.warplink.app/v1` | Default `apiEndpoint` |
-| `warplinkFlutterVersion` | `1.5.0` | Version of the Dart package |
+| `warplinkFlutterVersion` | `1.6.0` | Version of the Dart package |
 
 ## Types
 
@@ -241,7 +273,7 @@ typedef WarpLinkListener = void Function(WarpLinkEvent event);
 
 ### Custom link domains
 
-`linkDomains` lists hosts that serve your links, on top of `aplnk.to`. Values are trimmed, lowercased, and reduced to their host natively. `www.` is kept. The SDK merges these sources: `aplnk.to`, the `linkDomains` list, the iOS `Info.plist` key `WarpLinkDomains` (an array of strings), the Android manifest `<meta-data android:name="app.warplink.DOMAINS">` (comma separated), and the verified-domain list the SDK fetches from the server and caches for offline launches. Declaring a domain in more than one place is safe.
+`linkDomains` lists the hosts that serve your links: your app's subdomain (`yourapp.aplnk.to`, shown in the dashboard) and any custom domain. The SDK always knows `aplnk.to`, which apps made before app subdomains also keep. Values are trimmed, lowercased, and reduced to their host natively. `www.` is kept. The SDK merges these sources: `aplnk.to`, the `linkDomains` list, the iOS `Info.plist` key `WarpLinkDomains` (an array of strings), the Android manifest `<meta-data android:name="app.warplink.DOMAINS">` (comma separated), and the verified-domain list the SDK fetches from the server and caches for offline launches. Declaring a domain in more than one place is safe.
 
 Declaring a domain tells the SDK the link is yours. It does not make the OS open your app. The domain must also be verified in the dashboard, listed in your Associated Domains entitlement, and present in your Android intent filter.
 
@@ -270,7 +302,7 @@ A resolved WarpLink link.
 | `linkId` | `String` | Identifier of the link in the dashboard |
 | `destination` | `String` | The web destination URL |
 | `deepLinkUrl` | `String?` | The in-app URL for this OS, or `null` when the link has none |
-| `customParams` | `Map<String, Object?>` | Custom key and value pairs set on the link. Values are JSON values: `String`, `bool`, `int`, `double`, `null`, nested `Map`, nested `List`. Empty map when none. Unmodifiable |
+| `customParams` | `Map<String, Object?>` | On a direct tap, the query parameters of the link's destination URL, as strings. A first-launch match can carry none. Empty map when none. Unmodifiable |
 | `isDeferred` | `bool` | `true` when the link came from the install attribution check rather than a tap in the running app |
 | `matchType` | `MatchType?` | How the link was matched, or `null` when it was not matched at all |
 | `matchConfidence` | `double?` | Confidence from 0 to 1, or `null` when not matched |
@@ -308,7 +340,7 @@ The stored result of the install attribution check.
 enum MatchType { deterministic, probabilistic }
 ```
 
-`deterministic` matches by the Play Install Referrer on Android, has confidence 1.0, and is guaranteed. The iOS IDFV is a repeat check and never produces it. `probabilistic` is an estimated match from device signals. `matchGuaranteed` is false for probabilistic matches. `wireValue` holds the lowercase string.
+`deterministic` is an exact match: a tapped link, a Play Install Referrer match on Android, a referral invitation, or a Tether code (a short code copied to the clipboard on the way to the App Store). It has confidence 1.0 and is guaranteed. The iOS IDFV is a repeat check and never produces a match of its own. `probabilistic` is an estimated match from device signals. `matchGuaranteed` is false for probabilistic matches. `wireValue` holds the lowercase string.
 
 > **Use `matchGuaranteed`, like `matchConfidence`, to pick a destination. It is not a credential.** A probabilistic match is an estimated match from device signals. Use it to route the user, not to identify them. Authenticate the user and check authorization separately before showing private data or doing anything sensitive, guaranteed match or not.
 

@@ -50,7 +50,7 @@ Verify that the **Associated Domains** capability is enabled for your App ID in 
 
 The plugin recognizes `aplnk.to` and your app's `{handle}.aplnk.to` host on iOS. Android learns the app host during validation, or from a local domain declaration. The SDK also recognizes your organization's verified custom domains, which it fetches at `configure` and caches for offline launches. A URL on any other host returns `E_INVALID_URL`. If you test a custom domain, confirm it is verified and live in the dashboard and listed in your Associated Domains entitlement (`applinks:go.yourbrand.com`), or iOS will not open your app for it.
 
-If it only fails on the first launch after install, or with no network, the fetch had not completed when the link arrived. Declare the domain locally: `linkDomains: ['go.yourbrand.com']`, a `WarpLinkDomains` array in `Info.plist`, or an `app.warplink.DOMAINS` manifest entry on Android. See [Custom link domains](api-reference.md#custom-link-domains).
+If it only fails on the first launch after install, or with no network, the fetch had not completed when the link arrived. Declare your hosts in the app: `linkDomains: ['yourapp.aplnk.to', 'go.yourbrand.com']`, a `WarpLinkDomains` array in `Info.plist`, or an `app.warplink.DOMAINS` manifest entry on Android. See [Custom link domains](api-reference.md#custom-link-domains).
 
 ---
 
@@ -150,7 +150,7 @@ await WarpLink.configure(
 
 ### Invalid URL format
 
-`handleDeepLink()` expects a full URL such as `https://aplnk.to/abc123`, with a host the SDK recognizes and exactly one path segment. Anything else throws `WarpLinkInvalidUrlException`.
+`handleDeepLink()` expects a full URL such as `https://yourapp.aplnk.to/abc123`, with a host the SDK recognizes and exactly one path segment. Anything else throws `WarpLinkInvalidUrlException`.
 
 ### Link not found
 
@@ -277,7 +277,7 @@ adb logcat -s WarpLink
 
 With `debugLogging: true`, the native SDK logs under the `WarpLink` tag:
 
-- `Configured with API key: <masked key>` and `WarpLink SDK configured (v1.5.0)`: the SDK initialized
+- `Configured with API key: <masked key>` and `WarpLink SDK configured (v1.6.0)`: the SDK initialized
 - `API key validated successfully`: the server accepted the key
 - `Resolving deep link: <slug>@<domain>` and `Deep link resolved: <linkId>`: a link was resolved
 - `First launch: collecting device signals`: the install check started
@@ -298,7 +298,7 @@ The Dart layer does not intercept native logs. The SDK only ever logs the masked
 
 ## 10. Version Questions
 
-`await WarpLink.sdkVersion()` returns the version the native SDK reports, which is also what appears on the wire. `warplinkFlutterVersion` is the version of the Dart package. They match at every release (1.5.0 for both).
+`await WarpLink.sdkVersion()` returns the version the native SDK reports, which is also what appears on the wire. `warplinkFlutterVersion` is the version of the Dart package. They match at every release (1.6.0 for both).
 
 ## Related Guides
 

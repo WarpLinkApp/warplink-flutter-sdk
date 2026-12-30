@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:warplink_flutter/src/channel_adapter.dart';
+import 'package:warplink_flutter/src/check_handoff.dart';
 import 'package:warplink_flutter/src/deep_link.dart';
 import 'package:warplink_flutter/src/errors.dart';
 import 'package:warplink_flutter/src/events.dart';
@@ -41,14 +42,17 @@ bool _sameRoute(WarpLinkDeepLink a, WarpLinkDeepLink b) => a.linkId.isNotEmpty
 /// A repeat `configure` of the live session may ask once more, through
 /// `run(retry: true)`.
 final class DeferredCoordinator {
-  /// Creates a coordinator that talks through [adapter].
+  /// Creates a coordinator that talks through [adapter]. It holds [_handoff]
+  /// from the start of a check until native was asked for it.
   DeferredCoordinator(
-    ChannelAdapter adapter, {
+    ChannelAdapter adapter,
+    this._handoff, {
     DateTime Function() now = DateTime.now,
   }) : _adapter = adapter,
        _gate = RetryGate(adapter, now: now);
 
   final ChannelAdapter _adapter;
+  final CheckHandoff _handoff;
   final RetryGate _gate;
   Future<_Outcome>? _inFlight;
   _Outcome? _undelivered;
@@ -75,6 +79,19 @@ final class DeferredCoordinator {
   /// Opens the way for one more check: native took a configuration that
   /// rebuilt its session. A link held for a later call stays held.
   void startSession() => _checked = false;
+
+  /// Ends the hold behind [release] at once when the first check of this
+  /// install is done, since no check follows that a call should wait for. Ends
+  /// it too when native cannot say.
+  Future<void> releaseIfCheckDone(void Function() release) async {
+    try {
+      if (await _adapter.isAttributionComplete()) {
+        release();
+      }
+    } on Object {
+      release();
+    }
+  }
 
   /// Gives `onLink` the exact link a Tether read resolved, when the deferred
   /// check already gave it a different one, usually an estimate.
@@ -164,6 +181,7 @@ final class DeferredCoordinator {
   Future<_Outcome> _check({required bool isRetry}) async {
     final epoch = _epoch;
     _checked = true;
+    final release = _handoff.hold();
     try {
       final skip = isRetry
           ? !await _gate.mayRetry()
@@ -173,10 +191,14 @@ final class DeferredCoordinator {
       if (skip || epoch != _epoch) {
         return _Outcome(null, epoch);
       }
-      final deepLink = await _adapter.checkDeferredDeepLink();
+      final answer = _adapter.checkDeferredDeepLink();
+      release();
+      final deepLink = await answer;
       return _Outcome(deepLink == null ? null : LinkEvent(deepLink), epoch);
     } on WarpLinkException catch (error) {
       return _Outcome(ErrorEvent(error), epoch);
+    } finally {
+      release();
     }
   }
 }

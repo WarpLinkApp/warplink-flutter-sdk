@@ -36,6 +36,10 @@ protocol WarpLinkNative: Sendable {
         installerId: String,
         completion: @escaping (Result<ReferralClaimResult, WarpLinkError>) -> Void
     )
+    func trialStarted(
+        userId: String,
+        completion: @escaping (Result<TrialStartedResult, WarpLinkError>) -> Void
+    )
     /// Reads the clipboard once and sends a Tether code, if one is there.
     func readTether(
         completion: @escaping (Result<TetherReadResult, WarpLinkError>) -> Void

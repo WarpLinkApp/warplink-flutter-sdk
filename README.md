@@ -43,7 +43,7 @@ In Xcode, open the Runner target, go to **Signing & Capabilities**, add **Associ
 applinks:yourapp.aplnk.to
 ```
 
-Find your app's subdomain in the dashboard: open the app, then **Settings**. Every app has its own link host, `{handle}.aplnk.to`. Add that exact host, never a wildcard such as `applinks:*.aplnk.to`. If your app existed before subdomains, or its links live on `aplnk.to`, also keep `applinks:aplnk.to` listed.
+Find your app's subdomain in the dashboard: open the app, then **App configuration**. Every app has its own link host, `{handle}.aplnk.to`. Add that exact host, never a wildcard such as `applinks:*.aplnk.to`. If your app existed before subdomains, or its links live on `aplnk.to`, also keep `applinks:aplnk.to` listed.
 
 Or add it to `ios/Runner/Runner.entitlements`:
 
@@ -296,7 +296,7 @@ The check runs once per install and the native SDK caches the result. Later call
 
 ### Using `matchGuaranteed`
 
-`matchGuaranteed` is `true` for a deterministic match, such as the Play Install Referrer on Android. A probabilistic match carries a confidence score.
+`matchGuaranteed` is `true` for an exact match: a tapped link, a Play Install Referrer match on Android, a referral invitation, or a [Tether](https://warplink.app/docs/tether) code (a short code copied to the clipboard on the way to the App Store). A probabilistic match is an estimate and carries a confidence score.
 
 ```dart
 if (attribution.matchGuaranteed) {
@@ -321,7 +321,9 @@ try {
     case WarpLinkNetworkException():
       showMessage('No internet connection.');
     case WarpLinkLinkNotFoundException():
-      showMessage('This link is no longer available.');
+      showMessage('This link is not available.'); // unknown or turned off
+    case WarpLinkServerException(statusCode: 410):
+      showMessage('This link has expired.');
     case WarpLinkPasswordRequiredException():
       openInBrowser(url);
     default:
@@ -343,6 +345,20 @@ await WarpLink.configure(
 ```
 
 iOS logs appear in the Xcode console with a `[WarpLink]` prefix. On Android, run `adb logcat -s WarpLink`. Warnings, such as a malformed or rejected key, print even with `debugLogging` off.
+
+## Signups and free trials
+
+Tell WarpLink when a person creates an account or starts a free trial, so it counts for the link their install came from. Make each call when it happens, not at app launch:
+
+```dart
+// After a new account is created
+WarpLink.signedUp(user.warpLinkId).ignore();
+
+// After a free trial starts
+WarpLink.trialStarted(user.warpLinkId).ignore();
+```
+
+`userId` is your own stable id for that person, 1 to 128 characters, never an email. A call made while the first-launch check is still open waits for it, up to 30 seconds, so do not block your next screen on the answer. If your app already calls `claimReferral` when an account is created, that call counts the signup, so do not add `signedUp`. See [`trialStarted`](doc/api-reference.md#trialstarted) for the answers.
 
 ## Features
 
@@ -375,7 +391,7 @@ Full documentation lives at [warplink.app/docs/sdks/flutter](https://warplink.ap
 
 ## Links
 
-- [WarpLink Dashboard](https://warplink.app)
+- [WarpLink Dashboard](https://dash.warplink.app)
 - [Changelog](CHANGELOG.md)
 
 ## License

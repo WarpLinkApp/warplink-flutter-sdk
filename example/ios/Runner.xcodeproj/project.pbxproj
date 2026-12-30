@@ -21,6 +21,7 @@
 		B73D000A00000000000000 /* PluginDelegateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B73C000A00000000000000 /* PluginDelegateTests.swift */; };
 		B73D000B00000000000000 /* ReferralMethodTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B73C000B00000000000000 /* ReferralMethodTests.swift */; };
 		B73D000E00000000000000 /* DeferredStatusMethodTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B73C000E00000000000000 /* DeferredStatusMethodTests.swift */; };
+		B73D000F00000000000000 /* TrialMethodTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B73C000F00000000000000 /* TrialMethodTests.swift */; };
 		B73D000D00000000000000 /* TetherMethodTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B73C000D00000000000000 /* TetherMethodTests.swift */; };
 		B73D000C00000000000000 /* FakeWarpLinkNative.swift in Sources */ = {isa = PBXBuildFile; fileRef = B73C000C00000000000000 /* FakeWarpLinkNative.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
@@ -71,6 +72,7 @@
 		B73C000A00000000000000 /* PluginDelegateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginDelegateTests.swift; sourceTree = "<group>"; };
 		B73C000B00000000000000 /* ReferralMethodTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReferralMethodTests.swift; sourceTree = "<group>"; };
 		B73C000E00000000000000 /* DeferredStatusMethodTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeferredStatusMethodTests.swift; sourceTree = "<group>"; };
+		B73C000F00000000000000 /* TrialMethodTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialMethodTests.swift; sourceTree = "<group>"; };
 		B73C000D00000000000000 /* TetherMethodTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TetherMethodTests.swift; sourceTree = "<group>"; };
 		B73C000C00000000000000 /* FakeWarpLinkNative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeWarpLinkNative.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -118,6 +120,7 @@
 				B73C000A00000000000000 /* PluginDelegateTests.swift */,
 				B73C000B00000000000000 /* ReferralMethodTests.swift */,
 				B73C000E00000000000000 /* DeferredStatusMethodTests.swift */,
+				B73C000F00000000000000 /* TrialMethodTests.swift */,
 				B73C000D00000000000000 /* TetherMethodTests.swift */,
 				B73C000C00000000000000 /* FakeWarpLinkNative.swift */,
 			);
@@ -330,6 +333,7 @@
 				B73D000A00000000000000 /* PluginDelegateTests.swift in Sources */,
 				B73D000B00000000000000 /* ReferralMethodTests.swift in Sources */,
 				B73D000E00000000000000 /* DeferredStatusMethodTests.swift in Sources */,
+				B73D000F00000000000000 /* TrialMethodTests.swift in Sources */,
 				B73D000D00000000000000 /* TetherMethodTests.swift in Sources */,
 				B73D000C00000000000000 /* FakeWarpLinkNative.swift in Sources */,
 			);

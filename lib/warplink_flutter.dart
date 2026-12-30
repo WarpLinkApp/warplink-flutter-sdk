@@ -15,5 +15,6 @@ export 'src/tether/paste_button.dart';
 export 'src/tether/paste_button_style.dart';
 export 'src/tether/tether_enums.dart';
 export 'src/tether/tether_read_result.dart';
+export 'src/trial_started_result.dart';
 export 'src/version.dart';
 export 'src/warplink.dart' show WarpLink, defaultApiEndpoint;
